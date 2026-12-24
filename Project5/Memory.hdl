@@ -35,17 +35,17 @@ CHIP Memory {
     OUT out[16];
 
     PARTS:
-
-    DMux8Way(in=true , sel=address[12..14], 
+    // only address 00,01 are used for accessing RAM
+    // only address 10 is used for accessing screen
+    // address 11 is either for keyboard 
+    // access or is invalid access
+    DMux4Way(in=true , sel=address[13..14], 
             a= accessRamA, b= accessRamB, 
-            c= accessRamC, d= accessRamD,
-            e= accessScreenA, f=accessScreenB, 
-            g= blahC, h= blahD);
-    Or(a=accessRamA, b= accessRamB, out= accessRamAB);
-    Or(a=accessRamC, b= accessRamD, out= accessRamCD);
-    Or(a=accessRamAB, b=accessRamCD , out=accessRam );
-    Or(a=accessScreenA , b= accessScreenB, out= accessScreen);
+            c= accessScreen, d= blah);
+	Or(a=accessRamA, b= accessRamB, out= accessRam);
     
+	// Logic for keyboard register equality check
+    // address == 24576
     Xor(a=address[0], b=false, out=notAccessKeyboard0);
     Not(in=notAccessKeyboard0, out=accessKeyboard0);
     Xor(a=address[1], b=false, out=notAccessKeyboard1);
@@ -76,7 +76,6 @@ CHIP Memory {
     Not(in=notAccessKeyboard13, out=accessKeyboard13);
     Xor(a=address[14], b=true, out=notAccessKeyboard14);
     Not(in=notAccessKeyboard14, out=accessKeyboard14);
-
     And(a=accessKeyboard0 , b= accessKeyboard1, out= accessKeyboardA);
     And(a=accessKeyboardA , b= accessKeyboard2, out= accessKeyboardB);
     And(a=accessKeyboardB , b= accessKeyboard3, out= accessKeyboardC);
@@ -92,14 +91,15 @@ CHIP Memory {
     And(a=accessKeyboardL , b= accessKeyboard13, out= accessKeyboardM);
     And(a=accessKeyboardM , b= accessKeyboard14, out= accessKeyboard);
 
-
+	// check for invalid address access
+    // address > 24576
     Not(in=accessRam, out=notAccessRam );
     Not(in=accessScreen, out=notAccessScreen );
     Not(in=accessKeyboard, out=notAccessKeyboard );
-	
 	And(a=notAccessRam,b=notAccessScreen,out=notAccessRamOrScreen);
 	And(a=notAccessRamOrScreen, b=notAccessKeyboard, out=invalidAccess);
 	
+	// make sure we only load if needed when accessing
 	And(a=accessRam,b=load,out=loadRam);
 	And(a=accessScreen,b=load,out=loadScreen);
    
@@ -111,7 +111,4 @@ CHIP Memory {
 	Mux16(a=outKeyboard, b=false, sel=invalidAccess, out=outKeyboardInvalid);
 	Or(a=accessRam,b=accessScreen,out=accessRamOrScreen);
 	Mux16( a=outKeyboardInvalid, b=outRamScreen, sel=accessRamOrScreen , out=out);
-
-    
-    
 }
