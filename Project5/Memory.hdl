@@ -1,0 +1,115 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: Memory.hdl
+/**
+ * Complete address space of the computer’s data memory,
+ * including RAM, screen memory map, and keyboard memory map.
+ * Outputs the value of the memory location specified by 
+ * address. If (load==1), the in value is loaded into the 
+ * memory location specified by address.
+ * Addressing space rules:
+ * Only the lower 16K+8K+1 words of the memory are used:
+ * Access to address 0 to 16383 (0x0000 to 0x3FFF) results
+ * in accessing the RAM;
+ * Access to address 16384 to 24575 (0x4000 to 0x5FFF) 
+ * results in accessing the Screen memory map;
+ * Access to address 24576 (0x6000) results in accessing 
+ * the Keyboard memory map.
+ * Access to any address > 24576 (0x6000) results in the 
+ * output zero.
+ */ 
+
+ /*
+ 0000000000000000
+ 0011111111111111 - RAM
+ 0100000000000000
+ 0101111111111111 - Screen
+ 0110000000000000 - Keyboard
+ 0110000000000001 
+ 1111111111111111 - INVALID (0)
+ */
+
+CHIP Memory {
+    IN in[16], load, address[15];
+    OUT out[16];
+
+    PARTS:
+
+    DMux8Way(in=true , sel=address[12..14], 
+            a= accessRamA, b= accessRamB, 
+            c= accessScreenA, d= accessScreenB,
+            e= blahA, f= blahB, 
+            g= blahC, h= blahD);
+    Or(a=accessRamA, b= accessRamB, out= accessRam);
+    Or(a=accessScreenA , b= accessScreenB, out= accessScreen);
+    
+    Xor(a=address[0], b=false, out=notAccessKeyboard0);
+    Not(in=notAccessKeyboard0, out=accessKeyboard0);
+    Xor(a=address[1], b=false, out=notAccessKeyboard1);
+    Not(in=notAccessKeyboard1, out=accessKeyboard1);
+    Xor(a=address[2], b=false, out=notAccessKeyboard2);
+    Not(in=notAccessKeyboard2, out=accessKeyboard2);
+    Xor(a=address[3], b=false, out=notAccessKeyboard3);
+    Not(in=notAccessKeyboard3, out=accessKeyboard3);
+    Xor(a=address[4], b=false, out=notAccessKeyboard4);
+    Not(in=notAccessKeyboard4, out=accessKeyboard4);
+    Xor(a=address[5], b=false, out=notAccessKeyboard5);
+    Not(in=notAccessKeyboard5, out=accessKeyboard5);
+    Xor(a=address[6], b=false, out=notAccessKeyboard6);
+    Not(in=notAccessKeyboard6, out=accessKeyboard6);
+    Xor(a=address[7], b=false, out=notAccessKeyboard7);
+    Not(in=notAccessKeyboard7, out=accessKeyboard7);
+    Xor(a=address[8], b=false, out=notAccessKeyboard8);
+    Not(in=notAccessKeyboard8, out=accessKeyboard8);
+    Xor(a=address[9], b=false, out=notAccessKeyboard9);
+    Not(in=notAccessKeyboard9, out=accessKeyboard9);
+    Xor(a=address[10], b=false, out=notAccessKeyboard10);
+    Not(in=notAccessKeyboard10, out=accessKeyboard10);
+    Xor(a=address[11], b=false, out=notAccessKeyboard11);
+    Not(in=notAccessKeyboard11, out=accessKeyboard11);
+    Xor(a=address[12], b=false, out=notAccessKeyboard12);
+    Not(in=notAccessKeyboard12, out=accessKeyboard12);
+    Xor(a=address[13], b=true, out=notAccessKeyboard13);
+    Not(in=notAccessKeyboard13, out=accessKeyboard13);
+    Xor(a=address[14], b=true, out=notAccessKeyboard14);
+    Not(in=notAccessKeyboard14, out=accessKeyboard14);
+
+    And(a=accessKeyboard0 , b= accessKeyboard1, out= accessKeyboardA);
+    And(a=accessKeyboardA , b= accessKeyboard2, out= accessKeyboardB);
+    And(a=accessKeyboardB , b= accessKeyboard3, out= accessKeyboardC);
+    And(a=accessKeyboardC , b= accessKeyboard4, out= accessKeyboardD);
+    And(a=accessKeyboardD , b= accessKeyboard5, out= accessKeyboardE);
+    And(a=accessKeyboardE , b= accessKeyboard6, out= accessKeyboardF);
+    And(a=accessKeyboardF , b= accessKeyboard7, out= accessKeyboardG);
+    And(a=accessKeyboardG , b= accessKeyboard8, out= accessKeyboardH);
+    And(a=accessKeyboardH , b= accessKeyboard9, out= accessKeyboardI);
+    And(a=accessKeyboardI , b= accessKeyboard10, out= accessKeyboardJ);
+    And(a=accessKeyboardJ , b= accessKeyboard11, out= accessKeyboardK);
+    And(a=accessKeyboardK , b= accessKeyboard12, out= accessKeyboardL);
+    And(a=accessKeyboardL , b= accessKeyboard13, out= accessKeyboardM);
+    And(a=accessKeyboardM , b= accessKeyboard14, out= accessKeyboard);
+
+
+    Not(in=accessRam, out=notAccessRam );
+    Not(in=accessScreen, out=notAccessScreen );
+    Not(in=accessKeyboard, out=notAccessKeyboard );
+	
+	And(a=notAccessRam,b=notAccessScreen,out=notAccessRamOrScreen);
+	And(a=notAccessRamOrScreen, b=notAccessKeyboard, out=invalidAccess);
+	
+	And(a=accessRam,b=load,out=loadRam);
+	And(a=accessScreen,b=load,out=loadScreen);
+   
+    RAM16K(in=in, load=loadRam, address=address[0..13] , out=outRam);
+    Screen(in=in, load=loadScreen, address=address[0..12] , out=outScreen);
+    Keyboard(out=outKeyboard);
+	
+	Mux16(a=outRam, b=outScreen, sel=loadScreen, out=outRamScreen);
+	Mux16(a=outKeyboard, b=false, sel=invalidAccess, out=outKeyboardInvalid);
+	And(a=loadRam,b=loadScreen,out=loadRamOrScreen);
+	Mux16( a=outKeyboardInvalid, b=outRamScreen, sel=loadRamOrScreen , out=out);
+
+    
+    
+}
