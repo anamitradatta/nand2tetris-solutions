@@ -38,10 +38,12 @@ CHIP Memory {
 
     DMux8Way(in=true , sel=address[12..14], 
             a= accessRamA, b= accessRamB, 
-            c= accessScreenA, d= accessScreenB,
-            e= blahA, f= blahB, 
+            c= accessRamC, d= accessRamD,
+            e= accessScreenA, f=accessScreenB, 
             g= blahC, h= blahD);
-    Or(a=accessRamA, b= accessRamB, out= accessRam);
+    Or(a=accessRamA, b= accessRamB, out= accessRamAB);
+    Or(a=accessRamC, b= accessRamD, out= accessRamCD);
+    Or(a=accessRamAB, b=accessRamCD , out=accessRam );
     Or(a=accessScreenA , b= accessScreenB, out= accessScreen);
     
     Xor(a=address[0], b=false, out=notAccessKeyboard0);
@@ -105,10 +107,10 @@ CHIP Memory {
     Screen(in=in, load=loadScreen, address=address[0..12] , out=outScreen);
     Keyboard(out=outKeyboard);
 	
-	Mux16(a=outRam, b=outScreen, sel=loadScreen, out=outRamScreen);
+	Mux16(a=outRam, b=outScreen, sel=accessScreen, out=outRamScreen);
 	Mux16(a=outKeyboard, b=false, sel=invalidAccess, out=outKeyboardInvalid);
-	And(a=loadRam,b=loadScreen,out=loadRamOrScreen);
-	Mux16( a=outKeyboardInvalid, b=outRamScreen, sel=loadRamOrScreen , out=out);
+	Or(a=accessRam,b=accessScreen,out=accessRamOrScreen);
+	Mux16( a=outKeyboardInvalid, b=outRamScreen, sel=accessRamOrScreen , out=out);
 
     
     
